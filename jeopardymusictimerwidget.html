@@ -1,0 +1,99 @@
+<audio id="jeopardy-music" src="https://rbmastercoder.github.io/rykerbuttle/jeopardy.mp3" preload="auto"></audio>
+
+<div id="jl-retro-bar" style="position:fixed; bottom:12px; right:12px; z-index:9999; display:flex; align-items:stretch; background:#060CE9; border:3px solid #000; box-shadow: 4px 4px 0px #000; font-family: Arial, Helvetica, sans-serif; user-select:none;">
+  <div id="jl-timer" style="padding:8px 14px; font-size:22px; font-weight:900; color:#FFCC00; background:#00008B; border-right:3px solid #000; letter-spacing:1px; display:flex; align-items:center;">
+    0:30
+  </div>
+  <button id="music-btn" onclick="toggleJeopardyRound()" style="padding:8px 14px; font-size:13px; font-weight:bold; text-transform:uppercase; background:#060CE9; color:#FFCC00; border:none; cursor:pointer;">
+    ▶ Start (M)
+  </button>
+</div>
+
+<script>
+  var jlTimeLeft = 30;
+  var jlTimerInterval = null;
+  var jlIsRunning = false;
+
+  function updateTimerDisplay() {
+    var timerEl = document.getElementById('jl-timer');
+    var secs = jlTimeLeft < 10 ? '0' + jlTimeLeft : jlTimeLeft;
+    timerEl.textContent = '0:' + secs;
+    timerEl.style.color = jlTimeLeft <= 5 ? '#FF3333' : '#FFCC00';
+  }
+
+  function startJeopardyRound() {
+    stopAndResetRound();
+    jlIsRunning = true;
+    var m = document.getElementById('jeopardy-music');
+    var btn = document.getElementById('music-btn');
+
+    if (m.src) {
+      m.currentTime = 0;
+      m.play().catch(function(){});
+    }
+    btn.textContent = '■ Stop / Reset (M)';
+
+    jlTimerInterval = setInterval(function() {
+      jlTimeLeft--;
+      updateTimerDisplay();
+      if (jlTimeLeft <= 0) {
+        clearInterval(jlTimerInterval);
+        jlIsRunning = false;
+        if (m.src) {
+          m.pause();
+          m.currentTime = 0;
+        }
+        document.getElementById('jl-timer').textContent = 'TIME!';
+        btn.textContent = '↺ Reset (M)';
+      }
+    }, 1000);
+  }
+
+  function stopAndResetRound() {
+    clearInterval(jlTimerInterval);
+    jlIsRunning = false;
+    jlTimeLeft = 30;
+    updateTimerDisplay();
+
+    var m = document.getElementById('jeopardy-music');
+    if (m.src) {
+      m.pause();
+      m.currentTime = 0;
+    }
+    document.getElementById('music-btn').textContent = m.src ? '▶ Start (M)' : '▶ Start (M)';
+  }
+
+  function toggleJeopardyRound() {
+    var m = document.getElementById('jeopardy-music');
+    if (jlIsRunning || document.getElementById('jl-timer').textContent === 'TIME!') {
+      stopAndResetRound();
+    } else {
+      startJeopardyRound();
+    }
+  }
+
+  // Auto-start when clicking a dollar-value tile on the JeopardyLabs board
+  document.addEventListener('click', function(e) {
+    var target = e.target;
+    var text = target.textContent ? target.textContent.trim() : '';
+
+    // Auto-start if a point tile (100 - 1000) is clicked
+    if (/^(100|200|300|400|500|600|800|1000)$/.test(text) && !target.closest('#jl-retro-bar')) {
+      setTimeout(startJeopardyRound, 100);
+    }
+
+    // Auto-stop and reset when clicking "Continue" or "Reveal"
+    if (/^(Continue|Reveal Correct Response)/i.test(text)) {
+      stopAndResetRound();
+    }
+  });
+
+  // Keyboard shortcuts: M to toggle, Spacebar or ESC to stop & reset
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'm' || e.key === 'M') {
+      toggleJeopardyRound();
+    } else if (e.key === 'Escape' || e.key === ' ') {
+      stopAndResetRound();
+    }
+  });
+</script>
